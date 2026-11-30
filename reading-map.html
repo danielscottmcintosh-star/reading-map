@@ -1,0 +1,553 @@
+<title>Dan's Reading Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: full-height split. Force-directed map on the left, reading panel on the right; stacks on phones. */
+:root{
+  --bg:#eef2f1; --surface:#ffffff; --ink:#17201f; --muted:#5b6a68; --line:#c9d4d2; --book:#7d8b89;
+  --econ:#b5562b; --gov:#2f5d8a; --mind:#6b4fa0; --tech:#1f7a6b; --life:#9a6b12; --sci:#a33b62;
+  --focus:#17201f;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-note:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --f-ui:"IBM Plex Sans", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1514; --surface:#18201f; --ink:#e6ecea; --muted:#9aa9a6; --line:#2c3836; --book:#8a9a97;
+  --econ:#e48a5c; --gov:#79a8d8; --mind:#b39ae6; --tech:#5cc7b2; --life:#d9ac4f; --sci:#e7799f; --focus:#e6ecea; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1514; --surface:#18201f; --ink:#e6ecea; --muted:#9aa9a6; --line:#2c3836; --book:#8a9a97;
+  --econ:#e48a5c; --gov:#79a8d8; --mind:#b39ae6; --tech:#5cc7b2; --life:#d9ac4f; --sci:#e7799f; --focus:#e6ecea; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5}
+.app{display:flex;height:100%;min-height:0}
+.mapwrap{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}
+header.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:baseline;justify-content:space-between;
+  padding-block:16px 8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px}
+h1{font-family:var(--f-display);font-weight:700;font-size:1.6rem;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.sub{color:var(--muted);font-size:.85rem;margin:2px 0 0}
+.search{display:flex;gap:8px;align-items:center}
+.search input{font:inherit;font-size:.9rem;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);width:220px;max-width:100%}
+.search input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--muted);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px;padding-block:0 6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.legend .bk{width:7px;height:7px;background:var(--book)}
+svg#map{flex:1;width:100%;min-height:0;display:block;touch-action:none;cursor:grab}
+svg#map:active{cursor:grabbing}
+.link{stroke:var(--line);stroke-width:1}
+.link.on{stroke-width:2}
+.node text{font-family:var(--f-ui);fill:var(--ink);pointer-events:none;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.node.book text{font-size:10.5px;fill:var(--muted)}
+.node.theme text{font-family:var(--f-display);font-size:12.5px;font-weight:700}
+.node{cursor:pointer}
+.node.dim,.link.dim{opacity:.12}
+.node.book circle{fill:var(--surface);stroke:var(--book);stroke-width:1.5}
+.node.book.on circle{fill:var(--book)}
+.node.book.on text{fill:var(--ink)}
+.node.theme circle{stroke:var(--bg);stroke-width:2}
+.node.sel circle{stroke:var(--focus);stroke-width:2.5}
+.hint{position:absolute;bottom:10px;left:max(16px,env(safe-area-inset-left,0px));font-size:.75rem;color:var(--muted);pointer-events:none}
+aside.panel{width:400px;flex:none;background:var(--surface);border-left:1px solid var(--line);overflow-y:auto;
+  padding-block:20px 32px;padding-left:22px;padding-right:max(22px,env(safe-area-inset-right,0px))}
+.eyebrow{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0}
+.panel h2{font-family:var(--f-display);font-size:1.45rem;line-height:1.2;margin:4px 0 6px;text-wrap:balance}
+.panel .desc{color:var(--muted);margin:0 0 16px}
+.flagnote{font-size:.8rem;color:var(--muted);border-left:3px solid var(--line);padding-left:10px;margin:0 0 14px}
+ul.items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+ul.items li{border-top:1px solid var(--line);padding-top:12px;min-width:0}
+.it-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+button.jump{all:unset;cursor:pointer;font-weight:600;font-size:.95rem;color:var(--ink)}
+button.jump:hover{text-decoration:underline}
+.it-head .by{display:block;font-weight:400;font-size:.8rem;color:var(--muted)}
+.note{font-family:var(--f-note);font-size:.98rem;line-height:1.5;margin:6px 0 0}
+a.doc{font-size:.78rem;color:var(--muted);white-space:nowrap}
+a.doc:hover{color:var(--ink)}
+.tag{display:inline-block;font-size:.68rem;padding:1px 6px;border-radius:3px;border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:1px;font-weight:500}
+.index{margin-top:28px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{font:inherit;font-size:.78rem;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.chips button i{width:8px;height:8px;border-radius:50%}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.chips button .ct{color:var(--muted);font-variant-numeric:tabular-nums}
+.chips button[aria-pressed="true"] .ct{color:inherit;opacity:.7}
+.foot{margin-top:28px;font-size:.78rem;color:var(--muted)}
+@media (max-width:820px){
+  .app{flex-direction:column;height:auto}
+  .mapwrap{height:68vh;min-height:420px;flex:none}
+  aside.panel{width:auto;border-left:0;border-top:1px solid var(--line);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .search input{width:100%}
+  .search{flex:1;min-width:0}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+<script>
+// Book–theme data for Dan's mind map. Every note is drawn from Dan's own Drive notes.
+// flag: "summary" = doc is a summary/outline (likely AI-assisted), not raw notes.
+const BOOKS = {
+  meditations:{t:"Meditations",a:"Marcus Aurelius",d:"19nAUONne5cMqmsy5zYLalKE2RltA-2ZmCbRyMy6TTqw"},
+  friedman:{t:"Capitalism and Freedom",a:"Milton Friedman",d:"1gU-sy447ojt73Ve13f6OKb-FedWiPx3vsRuCKMX0PBM"},
+  techrep:{t:"The Technological Republic",a:"Alexander Karp & Nicholas Zamiska",d:"1vWVMkQQ9puJWtY1sXmsdMc--ikgZgDuJ8sw5WbHX5gE"},
+  numeracy:{t:"Political Numeracy",a:"Michael Meyerson",d:"1u7kCQybkX58RauOCG6pvLX5B_DJ-Ej8OVo1wFtYA0Ho"},
+  open:{t:"Open",a:"Kimberly Clausing",d:"1eBJ8yPLbbGSf60-9dx6U-RaAhnJOQbw4pi49IbtQGRs"},
+  fogel:{t:"Political Arithmetic",a:"Robert William Fogel",d:"1exyJQNQWYJSkHe2Fc49eZUfXangOVlesLOHa0tL6JXo"},
+  plenty:{t:"The Paradox of Plenty",a:"David Freudenthal",d:"1T6BYDDJ3ZXf803ok1HHKpCPBmOCOSXmmvEeOaRkN4ks"},
+  forge:{t:"Freedom's Forge",a:"Arthur Herman",d:"1Qhgexl9eN9JT2vwVhW1jyfR7KAnqF-tP-p2OYoMQwyU"},
+  lost:{t:"Lost in Thought",a:"Zena Hitz",d:"1Hzsu98T_NAT0I1_aQLfuTV-vIHHJTQ7O6sdSTREyJUY"},
+  grand:{t:"The Grand Pursuit",a:"Sylvia Nasar",d:"1QAQTmmsUNzgtbctnwqH8kxwBG9Il17MioBTAkEnczaU",n:"Author spelled \"Cynthia nassar\" in the notes"},
+  fencing:{t:"Fencing: Steps to Success",a:"Elaine Cheris",d:"1CJhz73eGLbfuM3jzs444AbRPXT3Ac9je-0bfYRSZIt0"},
+  character:{t:"The Road to Character",a:"David Brooks",d:"1zpkvzT6RcmsBYmPK8S1Ump9_9xpiT1u6uIFbXiUwluI"},
+  statesman:{t:"The Statesman",a:"Henry Taylor",d:"1_FHO4Xw3hm4ZUf7WN5VnhCNgytN7jVVM-qC8BJz0VUQ"},
+  rivals:{t:"Team of Rivals",a:"Doris Kearns Goodwin",d:"1GN9ktmsL44dmUytq8FgRudzc8driWonHoBQKsO0vSyI"},
+  fusionism:{t:"Fusionism",a:"Stephanie Slade",d:"1lViF2FGIz0mtXAvYm_J3jdwzBOfDyuZFMs2ZyI-uJzM"},
+  skeptical:{t:"The Skeptical Economist",a:"Jonathan Aldred",d:"1TB5CDPTuGc7RJF1B6iMbwp8ur8ozQEFlpF3jQJxz-Vc"},
+  olson:{t:"The Rise and Decline of Nations",a:"Mancur Olson",d:"1lAKK_2nlxDCs1yBnJmDI41XIK0fzs1iLXLEJwj99fRk"},
+  cass:{t:"The Once and Future Worker",a:"Oren Cass",d:"15-R3ctFqSDH9yq5Cu2_BVv27kSgN9vMIQW9QINfwpF0"},
+  evolving:{t:"The Economy as an Evolving Complex System",a:"Anderson, Arrow & Pines",d:"1HRpXCGevcg8lmF8Z75H2swUaz1qrhtIpLjxI70fmZ7g"},
+  slouching:{t:"Slouching Towards Utopia",a:"J. Bradford DeLong",d:"1d7PQrDcZsfWMwv0uARULkhUCo-_1BBHWG0kXCChD1mk"},
+  simply:{t:"Simply Complexity",a:"Neil Johnson",d:"1thr6nrSDLuA1l86hE8Ija3xpyq4IgxYZzausmvt5qbU"},
+  price:{t:"The Price of Everything",a:"Russ Roberts",d:"1sRNRDRa8EdsQU9My1eAWf17U5NatkROBEs129NNpM2I"},
+  lords:{t:"Lords of Finance",a:"Liaquat Ahamed",d:"17VnCBRr2gBRXXWlhPBOUfIKdD09Wp8D_djbFfD9CMVA"},
+  information:{t:"The Information",a:"James Gleick",d:"1RgIWW5CRvewQBGiHX6FyE9_cRmFatt4MbjVZcB_3vGQ"},
+  waldrop:{t:"Complexity",a:"M. Mitchell Waldrop",d:"1AiUt204MHNU0-UIahssAjZwOEjOJuUCd11mIVBBanlI"},
+  canon:{t:"The Canon",a:"Natalie Angier",d:"16AilCM92R5G2B14aNBdYPB6dcONAq7ANXipt3-D-Y8E"},
+  mander:{t:"Four Arguments for the Elimination of Television",a:"Jerry Mander",d:"1SH9iMy3BSX5LDu0ZgI6TPJmUdWVMOE08xU7Tw-Z-si0"},
+  emergence:{t:"Emergence",a:"Steven Johnson",d:"1jdr8Ots-ZkBRTAv2S-cflDydk_ojtJuGf7BsYVTdy3k"},
+  nowhabit:{t:"The Now Habit",a:"Neil Fiore",d:"1_IHw0d3XKjm8CGKljKb8NR9H6rZW3W2noJZjgrARbiY"},
+  moonwalking:{t:"Moonwalking with Einstein",a:"Joshua Foer",d:"1JSLUpLTdX86SwN7G3xkRuAJAG84kphOhHMQMNnCQWq0"},
+  ubiquity:{t:"Ubiquity",a:"Mark Buchanan",d:"1MpcdovA4NfxdGF5DjXcPlzt8K3g6X_KOj7cCi2iQgHw"},
+  faster:{t:"Faster",a:"James Gleick",d:"1GUXKhMP2nFXySN1D9an9QnCnYmiIrvoIgJ-xOA-_ym8"},
+  cyber:{t:"Cybersecurity and Cyberwar",a:"P.W. Singer",d:"1_aX83JX0StUgS-W1dv4y9BAJY9ISBUG5bFWnZACO8wg"},
+  shallows:{t:"The Shallows",a:"Nicholas Carr",d:"1OojBtj685p2WgjCJTTNg33Mpvh5Z9opb-i-l49xLRNY"},
+  hello:{t:"Hello World",a:"Hannah Fry",d:"1RTh3kugAAiMvD7UyiWczcVxzJYxWIzL8fzohHAaizJM"},
+  tea:{t:"The Lady Tasting Tea",a:"David Salsburg",d:"119-o1V5H9rgqAzql6Uepqqs0kGyED-m9o6UhNPyFdjE"},
+  range:{t:"Range",a:"David Epstein",d:"1jznKykM-0ELinRKQfsnxulH5yDIkhF6n9H-sGcItgas",f:"summary"},
+  fifth:{t:"The Fifth Risk",a:"Michael Lewis",d:"1uIylq53JGXpP9entjFHM6vFmZ-EF74PSITvec7jRNAI"},
+  adler:{t:"How to Read a Book",a:"Mortimer Adler",d:"1mFGffGM28EWQLs_2LrCnmwRXifIaVTaCSWE6pt_01qY"},
+  adano:{t:"A Bell for Adano",a:"John Hersey",d:"1ZSQOjZHGo6qaUmXTVAH9Ut0RoMLpgR-6XjTNIp0GI-Y"},
+  scramble:{t:"Scramble for the Skies",a:"Namrata Goswami & Peter Garretson",d:"1jWq6yreiNCw7N8LjIl0pe3-XzaSr0FkgkmjqOEOns3M",f:"summary"},
+  marshik:{t:"Learning How to Learn",a:"Marshik",d:"1NdGXGAZ-K7FSeQKsno04AUqKezqzv6EkSXEY94TpQ_c"},
+  crucial:{t:"Crucial Conversations",a:"Patterson et al.",d:"1he_oxayKUGmENG03lUjoeIs1z80QZgfFZ0C_OXd9Sfw"},
+  burchard:{t:"The 6 Habits of Growth",a:"Brendon Burchard",d:"1W2jTqEW7fKrxP-HQuSYwqEKvQV6ShDzb4YbRxRMM0hA"},
+  belcher:{t:"Writing Your Journal Article in 12 Weeks",a:"Wendy Belcher",d:"1NobEiZoo3zqncuWqiu1pkEhU11ABIpKwpHpYy-Mo8PA"},
+  sertillanges:{t:"The Intellectual Life",a:"A.G. Sertillanges",d:"14KvtU3zRHXYEvXYOP0emh8HirHXCEvuHhudiO7FIPpg",f:"summary"},
+  numbers:{t:"Making Numbers Count",a:"Chip Heath & Karla Starr",d:"1M2rJUAcYFq6uti1HQRxc96eGy8ULUWZmTnHvqZRK7HY"},
+  everything:{t:"Everything Bad Is Good for You",a:"Steven Johnson",d:"1BhTOxGDrKOW2eq6EcTdiprxE59FbKA31Fv6GbfUn9FQ"},
+  choice:{t:"Choice Theory",a:"Michael Allingham",d:"1T5NpO-47zsN1Kker0FZJkaDwRvOK9Mk1uPtwkxKBgAs"},
+  battlegrounds:{t:"Four Battlegrounds",a:"Paul Scharre (guess)",d:"1uFLMNSKxrs9cFibPBKTnfvRftC2B9OZ_bXMJoWFnTqY",n:"Author isn't named in the doc; Paul Scharre is a guess"},
+  colleges:{t:"Colleges in America",a:"Author not named in notes",d:"13AdK3RdLYJkAMU3JMgkKG9PHlSlFMA8Ou-6Rrio5SGE",n:"The doc doesn't name the book's author"}
+};
+
+// area groups themes by color
+const AREAS = {
+  econ:"Economics & markets", gov:"Government & power", mind:"Mind & learning",
+  tech:"Technology & media", life:"Character & life", sci:"Complexity & numbers"
+};
+
+const THEMES = [
+ {id:"power",name:"Concentrated vs dispersed power",area:"gov",desc:"Who holds power, and why spreading it out protects freedom.",links:{
+  friedman:"Concentrated power threatens freedom; keep government limited and dispersed (local over state over federal), with exit as a check.",
+  fusionism:"Hayek: central planning is incompatible with democracy; \"truth withers when freedom dies.\"",
+  olson:"Small organized groups accumulate power over time and slow societies down.",
+  price:"Dispersed power and emergent order; no one designs the system.",
+  mander:"TV centralizes control in a few corporations and is an ideal tool of autocracy (Orwell, Huxley).",
+  numeracy:"Madison's tyranny of the majority; voting power of small states in the Senate.",
+  battlegrounds:"The dictator's dilemma: China uses AI for surveillance, social credit and the Great Firewall.",
+  techrep:"Software and AI as the new hard power and deterrence."}},
+ {id:"unintended",name:"Unintended consequences & hidden costs",area:"econ",desc:"Policies with visible benefits and costs nobody sees.",links:{
+  friedman:"Public housing, minimum wage, farm supports, Social Security; visible benefits vs hidden costs (Dicey).",
+  open:"Gains from trade are dispersed while the losses are visible.",
+  cass:"Narrow benefits and dispersed costs, tied back to Olson.",
+  fusionism:"Unintended consequences of policy; virtue can't be coerced by the state.",
+  price:"Mandates have unintended consequences; price controls conceal information (1970s gas lines).",
+  plenty:"\"Temporary\" taxes become permanent; property-tax erosion by administrative fiat.",
+  fifth:"Neglecting unglamorous agencies creates risks nobody sees until disaster."}},
+ {id:"interests",name:"Special interests & rent seeking",area:"gov",desc:"Groups seeking a bigger slice instead of a bigger pie.",links:{
+  olson:"Distributional coalitions seek a bigger slice, not a bigger pie; lobbying leads to loopholes and complexity.",
+  friedman:"Occupational licensing (the AMA) restricts entry.",
+  cass:"Your notes tie Cass's argument to Olson's narrow benefits and dispersed costs.",
+  plenty:"Outside capital and industry political influence in Wyoming (\"brass collars\").",
+  fifth:"Farm-state senators who abhor spending become \"radical socialists\" for big-grain handouts.",
+  price:"Against corporate welfare; bad businesses should fail."}},
+ {id:"complexity",name:"Complexity, emergence & feedback",area:"sci",desc:"Order that arises from below, from many interacting parts.",links:{
+  simply:"Complexity is emergent behavior from interacting agents with feedback, memory and adaptation; no central controller.",
+  waldrop:"Santa Fe Institute; increasing returns, path dependence, complex adaptive systems, the edge of chaos.",
+  emergence:"Cities, ants and Turing's morphogenesis: order from simple rules; Weaver's organized complexity.",
+  ubiquity:"Self-organized criticality: the sandpile, power laws in earthquakes, wars and markets.",
+  evolving:"Increasing returns and positive feedback vs diminishing returns; instability of equilibrium.",
+  numeracy:"The Constitution through chaos, complexity and fractals; stare decisis as iteration.",
+  information:"Cybernetics and feedback; order is in the eye of the beholder.",
+  price:"Prices as emergent order, like music guiding dancers.",
+  faster:"Traffic gridlock as positive feedback; tightly vs loosely coupled systems (Perrow).",
+  slouching:"Hayek: the market crowdsources solutions.",
+  canon:"Cancer as failed feedback."}},
+ {id:"prediction",name:"Limits of measurement & prediction",area:"sci",desc:"Precise numbers that can still be wrong, and forecasts that fail.",links:{
+  skeptical:"Goodhart's law; dubious numbers (\"weighing hogs\"); risk vs uncertainty vs ignorance.",
+  cass:"GDP and consumption are precise but inaccurate targets.",
+  fogel:"The Kuznets curve was over-applied; know how the data were produced.",
+  ubiquity:"Earthquake and economic forecasts failed; history moves by unpredictable upheavals.",
+  tea:"Tukey: an approximate answer to the right question; chaos (Lorenz).",
+  numeracy:"Precision vs accuracy of numbers; math is not the only light.",
+  fifth:"Ensemble forecasting: every forecast should carry a cone of uncertainty.",
+  waldrop:"Explanation over prediction as the essence of science.",
+  simply:"Market models defeat themselves if widely used; only pockets of predictability."}},
+ {id:"statistics",name:"Statistics & making numbers meaningful",area:"sci",desc:"How data are gathered, tested and explained to people.",links:{
+  tea:"Statistics told through people: Galton, Pearson, Fisher, Neyman, Bayes, Deming.",
+  numbers:"Translate numbers into familiar comparisons; focus on one; vivid beats concrete.",
+  canon:"Probability, coincidences and regression to the mean.",
+  hello:"Bayes; false positives vs false negatives in recidivism and medical algorithms.",
+  choice:"Probability, expected utility and attitudes to risk.",
+  fogel:"Wartime statistics: the Statistical Research Group with Friedman and Wald.",
+  belcher:"Difference-in-differences, fixed effects and synthetic control for your Olympics paper."}},
+ {id:"depression",name:"The Great Depression, gold & central banks",area:"econ",desc:"How money, gold and central bankers shaped the 1920s and 1930s.",links:{
+  lords:"Four central bankers, the gold standard as discipline and trap, the 1929 crash and Fed inaction.",
+  slouching:"Gold standard, Say's law, and Hitler's rise with unemployment.",
+  friedman:"The Fed caused the Depression's deflation; rules over discretion.",
+  olson:"Depression policies blocked mutually beneficial deals.",
+  fogel:"The Great Depression and New Deal brought economists into government."}},
+ {id:"wartime",name:"War production & mobilization",area:"gov",desc:"Turning an economy toward war, and what it taught.",links:{
+  forge:"Knudsen and mass production; US unpreparedness before WWII and the 50,000-plane goal.",
+  fogel:"WWI and WWII mobilization: War Industries Board, OPA, OSS.",
+  slouching:"WWII was won by production.",
+  techrep:"Silicon Valley once partnered with government (DARPA, the Manhattan Project)."}},
+ {id:"greatpower",name:"Technology & great-power competition",area:"tech",desc:"How new technology shifts the balance between nations.",links:{
+  battlegrounds:"AI as the next industrial revolution; the US–China race for data, compute, talent and institutions.",
+  techrep:"AI and software as deterrence; Europe free-riding on defense.",
+  scramble:"Space as the new seafaring epoch: US, China and India compete for resources.",
+  cyber:"Cyberwar, advanced persistent threats and the governance of the internet.",
+  ubiquity:"Paul Kennedy's rise and fall of great powers as stress building and releasing.",
+  olson:"Why nations rise and decline as coalitions build up or are swept away."}},
+ {id:"character",name:"Character, virtue & self-discipline",area:"life",desc:"Building an inner life worth having.",links:{
+  meditations:"Justice, honesty, self-control and courage; getting out of bed; ignoring fame.",
+  character:"Résumé vs eulogy virtues; character is built in battles with oneself.",
+  statesman:"Conscience needs hardihood; patient, methodical habits.",
+  rivals:"Lincoln's resilience through loss and his disciplined silence.",
+  fusionism:"Liberty plus virtue; virtue can't be coerced.",
+  sertillanges:"\"What matters most is not knowledge, but character.\"",
+  adano:"\"Only the behavior of men under pressure, only our Joppolos.\""}},
+ {id:"leadership",name:"Leadership & the craft of governing",area:"gov",desc:"Getting things done through other people.",links:{
+  statesman:"The statesman's key skill is choosing people and acting through them.",
+  rivals:"A cabinet of former rivals; leading by educating public opinion.",
+  adano:"Joppolo's rules: be accessible, play no favorites, don't lose your temper, improvise.",
+  burchard:"\"People support what they create\"; leadership as collaboration, not command and control.",
+  crucial:"Finish with commitments: who, what, when, and follow-up; hold people accountable.",
+  forge:"GM decentralization under Sloan: \"decentralization = free enterprise.\"",
+  techrep:"Flat engineering organizations, status games, Drucker.",
+  fifth:"Coast Guard search and rescue: \"where do you look?\""}},
+ {id:"publicservice",name:"Public service & expertise in government",area:"gov",desc:"The unseen work of civil servants, and what happens when expertise is ignored.",links:{
+  fifth:"Unqualified appointees, \"mission vs money,\" and expertise one person deep.",
+  adano:"\"You are servants now. You are servants of the people of Adano.\"",
+  statesman:"The operational craft of government that political theory leaves out.",
+  techrep:"Engineers vs lawyers in government; procurement red tape.",
+  fogel:"The rise of economists in government (commissions, NBER, the Fed).",
+  cyber:"Leaders as \"digital immigrants\" who don't understand cyber issues.",
+  plenty:"\"Capability but not always the will to respond to change.\""}},
+ {id:"learning",name:"The life of the mind",area:"mind",desc:"Learning for its own sake, and the institutions meant to protect it.",links:{
+  lost:"Learning for its own sake vs learning for status or money; leisure and contemplation.",
+  sertillanges:"The intellectual life as a vocation: serve truth, don't exploit it.",
+  adler:"Informed vs enlightened; widely read isn't well read.",
+  canon:"Scientific literacy as citizenship.",
+  colleges:"Colonial colleges were for character formation, not job training.",
+  rivals:"For Lincoln, \"books were his academy.\"",
+  techrep:"Education as a defense against becoming a vehicle for others."}},
+ {id:"memory",name:"Memory, reading & how we learn",area:"mind",desc:"How knowledge sticks, and how tools change it.",links:{
+  moonwalking:"Memory palaces, deliberate practice and the OK plateau; knowledge needs knowledge to stick.",
+  shallows:"Working memory to long-term memory is the bottleneck; outsourcing memory to the web.",
+  adler:"Four levels of reading; mark up books, make a personal index.",
+  marshik:"Self-test, space review over days to years, divide material into sections.",
+  sertillanges:"Read little but deeply; notes as \"paper memory.\"",
+  range:"Sampling and analogical thinking."}},
+ {id:"attention",name:"Media, technology & attention",area:"tech",desc:"How each new medium shapes the way we think.",links:{
+  mander:"Technology isn't neutral; TV mediates experience and dulls the mind.",
+  shallows:"\"The medium is the message\"; the net seizes attention only to scatter it.",
+  faster:"Always connected, shrinking sound bites, \"bored by being excited all the time.\"",
+  everything:"The sleeper curve: games and TV demand more thinking than critics admit.",
+  lost:"Apps and optimization feed more work and self-surveillance.",
+  character:"Social media and the \"Big Me\" culture.",
+  burchard:"Skip social media and news in the morning.",
+  marshik:"Remove distractions; focus for 25 to 30 minutes at a time."}},
+ {id:"writingmemory",name:"Socrates on writing (and AI)",area:"mind",desc:"The Thamus story: does a new tool give wisdom or only a reminder?",links:{
+  moonwalking:"Writing gives reminding, not wisdom. Your note: same with AI.",
+  shallows:"Thamus: the written word is a recipe for reminder, not memory.",
+  everything:"McLuhan: we judge new media against the old (imagine books arriving after video games)."}},
+ {id:"ai",name:"AI & algorithms",area:"tech",desc:"What algorithms do well, where they fail, and who stays in control.",links:{
+  hello:"Algorithms aren't good or evil; humans must stay in control; design for redress.",
+  techrep:"AI as the new deterrence.",
+  battlegrounds:"Data, compute and talent as the battlegrounds; your note on Oppenheimer's dilemma.",
+  emergence:"Selfridge's Pandemonium: bottom-up learning as a root of AI.",
+  waldrop:"Holland's genetic algorithms and classifier systems.",
+  shallows:"Google's ambition to build HAL-like AI; Weizenbaum's ELIZA.",
+  lost:"Politicized learning as signaling, including AI signaling.",
+  range:"Automation complacency and over-reliance on tools.",
+  scramble:"Governance of AI in space."}},
+ {id:"time",name:"Leisure, time & rest",area:"life",desc:"Time as something to protect, not just spend.",links:{
+  lost:"Leisure is valuable in itself; real work enables leisure.",
+  faster:"Leisure vanishing; time is not money; the capacity to do nothing.",
+  fogel:"Long-run growth brought more leisure.",
+  nowhabit:"Schedule guilt-free play first (the Unschedule).",
+  sertillanges:"Rest as a duty; no half-work.",
+  burchard:"More breaks equal better focus.",
+  meditations:"The present moment is all you have."}},
+ {id:"mortality",name:"Mortality & legacy",area:"life",desc:"Living well with the end in view.",links:{
+  meditations:"\"Live your last day every day without frenzy, sloth, pretense.\"",
+  lost:"Facing mortality and the dignity of thought.",
+  character:"Eulogy virtues over résumé virtues.",
+  burchard:"Write letters to the people closest to you; purpose lives in relationships.",
+  nowhabit:"Putting off living is the worst procrastination."}},
+ {id:"habits",name:"Habits, goals & getting work done",area:"life",desc:"Practical systems for steady progress.",links:{
+  nowhabit:"Procrastination is a coping habit for fear of failure; \"when can I start?\"",
+  burchard:"Morning routine, momentum tracking, triggers, journaling.",
+  marshik:"SMART goals, plan for barriers, start small and start now.",
+  belcher:"Write daily, track progress, \"you're busy because you don't write.\"",
+  character:"Eisenhower's micro-habits; William James on habit.",
+  statesman:"Patient, methodical habits and weekly rest.",
+  moonwalking:"Deliberate practice and the OK plateau.",
+  fencing:"Timing, distance and technique built through practice."}},
+ {id:"trade",name:"Trade & globalization",area:"econ",desc:"What open trade gives and takes.",links:{
+  open:"Comparative advantage; tariffs raise prices; trade deficits reflect savings.",
+  friedman:"Free trade and flexible exchange rates; tariffs hurt.",
+  olson:"Free trade weakens cartels.",
+  slouching:"Globalization as an engine of the long 20th century; containerization.",
+  plenty:"Wyoming as a price taker, not a price maker."}},
+ {id:"immigration",name:"Immigration & talent",area:"econ",desc:"Who comes, and what they bring.",links:{
+  open:"Immigration and entrepreneurship.",
+  cass:"Immigration and low-skill wages.",
+  fifth:"Immigrants see the ladder of opportunity that natives take for granted.",
+  battlegrounds:"The US attracts and keeps top AI talent."}},
+ {id:"growth",name:"Productivity & living standards",area:"econ",desc:"Where growth comes from, and whether it's the goal.",links:{
+  fogel:"Agricultural productivity, health and longevity (techno-physio evolution).",
+  grand:"Productivity growth as the way to reduce poverty.",
+  price:"Living standards since 1900; jobs aren't musical chairs.",
+  slouching:"Extreme poverty fell from about 80% to 9%; escape from the Malthusian trap.",
+  cass:"Automation fears overstated; productivity slowdown.",
+  techrep:"Productivity growth slowed outside information technology.",
+  fifth:"USDA as a bioscience lab: one farmer fed 4 people in 1872, about 155 now.",
+  forge:"Mass production and continuous flow.",
+  skeptical:"Counterpoint: growth isn't an end in itself."}},
+ {id:"work",name:"Work, skills & education paths",area:"mind",desc:"Degrees, apprenticeships, breadth and the dignity of work.",links:{
+  cass:"College-for-all failed; vocational tracks and apprenticeships; dignity of work.",
+  forge:"Learning on the job without a degree; the factory as dignity.",
+  fogel:"Human capital: health, apprenticeship, career and technical education.",
+  colleges:"Credentials vs demonstrated skills; diploma mills; apprenticeships before degrees.",
+  grand:"Skilled and unskilled wages diverged; education as remedy.",
+  lost:"The master-apprentice model of mentorship.",
+  range:"Breadth beats early specialization.",
+  techrep:"Polymaths and breadth."}},
+ {id:"place",name:"Wyoming, rural & small towns",area:"gov",desc:"The places you know, as they show up in your reading.",links:{
+  plenty:"Wyoming as a commodity state: boom and bust, severance taxes, out-migration of young people.",
+  fifth:"Capital markets don't reach small towns; rural Alaska's water; farmers' identity.",
+  cass:"Don't tell people to move away; strong families and communities.",
+  tea:"Morris Hansen and W. Edwards Deming both have University of Wyoming ties.",
+  slouching:"Pritchett's line about state-led development under an anti-development state; your note: \"ie Wyoming.\""}},
+ {id:"markets",name:"How markets and choices work",area:"econ",desc:"Prices, rationality and the limits of economic thinking.",links:{
+  price:"Prices carry information no planner has.",
+  friedman:"Markets as voluntary cooperation; government as umpire.",
+  skeptical:"Critique of homo economicus, consumer sovereignty and cost-benefit analysis.",
+  choice:"Rationality as consistent patterns of choice; utility and preference orderings.",
+  slouching:"Hayek vs Polanyi: markets vs rights beyond property.",
+  grand:"Economic thought as biography: Marx, Marshall.",
+  waldrop:"Bounded rationality vs optimizing agents."}},
+ {id:"democracy",name:"Democracy, voting & constitutions",area:"gov",desc:"How groups decide, and what keeps it fair.",links:{
+  numeracy:"Arrow's impossibility theorem, apportionment, the Electoral College.",
+  choice:"Group choice: rational + independent + unanimous rules end up dictatorial.",
+  fusionism:"Democracy alone doesn't secure the rule of law.",
+  adano:"Bringing democracy to a liberated town.",
+  cyber:"Cyber as a democracy problem that needs public understanding.",
+  canon:"Scientific literacy as democratic citizenship.",
+  rivals:"Leading by educating public opinion.",
+  slouching:"Madison: republic vs democracy."}},
+ {id:"communication",name:"Persuasion & clear communication",area:"mind",desc:"Making a point land with real people.",links:{
+  crucial:"Create safety; question the story you tell yourself; separate strategy from purpose.",
+  numbers:"Make numbers personal and vivid.",
+  tea:"Cunliffe: statisticians must persuade in plain language.",
+  rivals:"Lincoln's storytelling and analogy as persuasion.",
+  adler:"Come to terms with the author; four ways to disagree fairly.",
+  belcher:"An article needs an argument, not an observation; \"be a lawyer, not a detective.\"",
+  statesman:"Managing interviews; truth and secrecy in politics."}},
+ {id:"risk",name:"Risk & uncertainty",area:"sci",desc:"How people and governments handle what they can't know.",links:{
+  fifth:"\"It's what you fail to imagine that kills you\"; tornado risk perception.",
+  skeptical:"Risk vs uncertainty vs ignorance; valuing life.",
+  choice:"Risk premium and risk aversion.",
+  hello:"Trade-offs in facial recognition and recidivism scores.",
+  cyber:"Security means the presence of an adversary; resilience like the body.",
+  plenty:"Boom and bust from commodity prices."}}
+];
+</script>
+<div class="app">
+  <div class="mapwrap">
+    <header class="top">
+      <div>
+        <h1>Dan's Reading Map</h1>
+        <p class="sub" id="counts"></p>
+      </div>
+      <div class="search">
+        <label for="q" class="eyebrow" style="position:absolute;left:-9999px">Find a book or theme</label>
+        <input id="q" list="qlist" placeholder="Find a book or theme" autocomplete="off">
+        <datalist id="qlist"></datalist>
+      </div>
+    </header>
+    <div class="legend" id="legend"></div>
+    <svg id="map" role="img" aria-label="Network of books connected to shared themes"></svg>
+    <div class="hint">Click a theme or book. Drag to pan, scroll or pinch to zoom.</div>
+  </div>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+const docURL = d => `https://docs.google.com/document/d/${d}/edit`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const css = getComputedStyle(document.documentElement);
+const areaVar = a => `var(--${a})`;
+
+// Index: book -> [{theme, note}]
+const bookThemes = {};
+Object.keys(BOOKS).forEach(b => bookThemes[b] = []);
+THEMES.forEach(t => Object.entries(t.links).forEach(([b, note]) => bookThemes[b].push({t, note})));
+const themeById = Object.fromEntries(THEMES.map(t => [t.id, t]));
+
+document.getElementById("counts").textContent =
+  `${Object.keys(BOOKS).length} books from your Drive notes, linked by ${THEMES.length} shared themes`;
+
+document.getElementById("legend").innerHTML =
+  Object.entries(AREAS).map(([k, v]) => `<span><i style="background:${areaVar(k)}"></i>${esc(v)}</span>`).join("") +
+  `<span><i class="bk"></i>Book</span>`;
+
+const dl = document.getElementById("qlist");
+dl.innerHTML = THEMES.map(t => `<option value="${esc(t.name)}">`).join("") +
+  Object.values(BOOKS).map(b => `<option value="${esc(b.t)}">`).join("");
+
+// Graph data
+const nodes = [
+  ...THEMES.map(t => ({id:"t:"+t.id, kind:"theme", key:t.id, label:t.name, area:t.area, r:7 + Object.keys(t.links).length * 1.3})),
+  ...Object.entries(BOOKS).map(([k, b]) => ({id:"b:"+k, kind:"book", key:k, label:b.t, r:4.5 + bookThemes[k].length * .6}))
+];
+const links = [];
+THEMES.forEach(t => Object.keys(t.links).forEach(b => links.push({source:"t:"+t.id, target:"b:"+b, area:t.area})));
+const nbr = {};
+nodes.forEach(n => nbr[n.id] = new Set([n.id]));
+links.forEach(l => { nbr[l.source].add(l.target); nbr[l.target].add(l.source); });
+
+const svg = d3.select("#map");
+const g = svg.append("g");
+const sim = d3.forceSimulation(nodes)
+  .force("link", d3.forceLink(links).id(d => d.id).distance(l => 85).strength(.45))
+  .force("charge", d3.forceManyBody().strength(d => d.kind === "theme" ? -700 : -110))
+  .force("collide", d3.forceCollide(d => d.kind === "theme" ? d.r + 22 : d.r + 9))
+  .force("x", d3.forceX(0).strength(.025)).force("y", d3.forceY(0).strength(.07))
+  .stop();
+for (let i = 0; i < 400; i++) sim.tick();
+
+const linkSel = g.append("g").selectAll("line").data(links).join("line").attr("class", "link");
+const nodeSel = g.append("g").selectAll("g").data(nodes).join("g")
+  .attr("class", d => `node ${d.kind}`)
+  .attr("tabindex", 0).attr("role", "button").attr("aria-label", d => (d.kind === "theme" ? "Theme: " : "Book: ") + d.label);
+nodeSel.append("circle").attr("r", d => d.r).style("fill", d => d.kind === "theme" ? areaVar(d.area) : null);
+nodeSel.append("text").text(d => d.label)
+  .attr("x", d => d.kind === "theme" ? 0 : d.r + 4)
+  .attr("y", d => d.kind === "theme" ? -d.r - 6 : 3.5)
+  .attr("text-anchor", d => d.kind === "theme" ? "middle" : "start");
+
+function place(){
+  linkSel.attr("x1", d => d.source.x).attr("y1", d => d.source.y).attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+  nodeSel.attr("transform", d => `translate(${d.x},${d.y})`);
+}
+place();
+
+const zoom = d3.zoom().scaleExtent([.25, 4]).on("zoom", e => g.attr("transform", e.transform));
+svg.call(zoom).on("dblclick.zoom", null);
+function fit(){
+  const el = svg.node(), w = el.clientWidth, h = el.clientHeight;
+  if (!w || !h) return;
+  const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
+  const x0 = Math.min(...xs) - 60, x1 = Math.max(...xs) + 120, y0 = Math.min(...ys) - 40, y1 = Math.max(...ys) + 30;
+  const k = Math.min(w / (x1 - x0), h / (y1 - y0), 1.4);
+  svg.call(zoom.transform, d3.zoomIdentity.translate(w / 2 - k * (x0 + x1) / 2, h / 2 - k * (y0 + y1) / 2).scale(k));
+}
+fit();
+window.addEventListener("resize", fit);
+
+nodeSel.call(d3.drag()
+  .on("start", (e, d) => { d.fx = d.x; d.fy = d.y; })
+  .on("drag", (e, d) => { d.x = d.fx = e.x; d.y = d.fy = e.y; place(); })
+  .on("end", (e, d) => { d.fx = d.fy = null; }));
+
+let selected = null;
+nodeSel.on("click", (e, d) => select(d.id))
+  .on("keydown", (e, d) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(d.id); } })
+  .on("mouseenter", (e, d) => highlight(d.id))
+  .on("mouseleave", () => highlight(selected));
+
+function highlight(id){
+  if (!id) { nodeSel.classed("dim", false).classed("on", false); linkSel.classed("dim", false).classed("on", false).style("stroke", null); return; }
+  const set = nbr[id];
+  nodeSel.classed("dim", d => !set.has(d.id)).classed("on", d => set.has(d.id) && d.id !== id);
+  linkSel.classed("dim", l => l.source.id !== id && l.target.id !== id)
+    .classed("on", l => l.source.id === id || l.target.id === id)
+    .style("stroke", l => (l.source.id === id || l.target.id === id) ? areaVar(l.area) : null);
+}
+
+const panel = document.getElementById("panel");
+const flagText = b => {
+  const out = [];
+  if (b.f === "summary") out.push("This doc is a summary or outline (it looks AI-assisted) rather than your raw notes.");
+  if (b.n) out.push(b.n + ".");
+  return out.join(" ");
+};
+function bookTag(k){ return BOOKS[k].f === "summary" ? `<span class="tag" title="Summary doc, not raw notes">summary</span>` : ""; }
+
+function renderTheme(t){
+  const items = Object.entries(t.links).map(([k, note]) => {
+    const b = BOOKS[k];
+    return `<li><div class="it-head"><button class="jump" data-go="b:${k}">${esc(b.t)}${bookTag(k)}<span class="by">${esc(b.a)}</span></button>
+      <a class="doc" href="${docURL(b.d)}" target="_blank" rel="noopener">Your notes ↗</a></div>
+      <p class="note">${esc(note)}</p></li>`;
+  }).join("");
+  return `<p class="eyebrow" style="color:${areaVar(t.area)}">${esc(AREAS[t.area])} · ${Object.keys(t.links).length} books</p>
+    <h2>${esc(t.name)}</h2><p class="desc">${esc(t.desc)}</p><ul class="items">${items}</ul>`;
+}
+function renderBook(k){
+  const b = BOOKS[k], f = flagText(b);
+  const items = bookThemes[k].map(({t, note}) => `<li><div class="it-head"><button class="jump" data-go="t:${t.id}">${esc(t.name)}<span class="by">${esc(AREAS[t.area])}</span></button></div>
+    <p class="note">${esc(note)}</p></li>`).join("");
+  return `<p class="eyebrow">Book · ${bookThemes[k].length} theme${bookThemes[k].length === 1 ? "" : "s"}</p>
+    <h2>${esc(b.t)}</h2><p class="desc">${esc(b.a)} · <a class="doc" href="${docURL(b.d)}" target="_blank" rel="noopener">Open your notes in Drive ↗</a></p>
+    ${f ? `<p class="flagnote">${esc(f)}</p>` : ""}<ul class="items">${items}</ul>`;
+}
+function renderIndex(){
+  const chips = THEMES.slice().sort((a, b) => a.name.localeCompare(b.name)).map(t =>
+    `<button data-go="t:${t.id}" aria-pressed="${selected === "t:" + t.id}"><i style="background:${areaVar(t.area)}"></i>${esc(t.name)} <span class="ct">${Object.keys(t.links).length}</span></button>`).join("");
+  return `<div class="index"><p class="eyebrow">All themes</p><div class="chips">${chips}</div></div>
+    <p class="foot">Every note comes from your Google Docs. Themes and groupings are my reading of those notes, so rename, merge or split any of them. Books tagged "summary" have outline-style docs rather than raw notes.</p>`;
+}
+function select(id, fromHash){
+  selected = id;
+  highlight(id);
+  nodeSel.classed("sel", d => d.id === id);
+  const [kind, key] = id.split(":");
+  panel.innerHTML = (kind === "t" ? renderTheme(themeById[key]) : renderBook(key)) + renderIndex();
+  panel.scrollTop = 0;
+  const h = (kind === "t" ? "theme-" : "book-") + key;
+  if (!fromHash && location.hash !== "#" + h) history.replaceState(null, "", "#" + h);
+}
+panel.addEventListener("click", e => { const btn = e.target.closest("[data-go]"); if (btn) select(btn.dataset.go); });
+
+document.getElementById("q").addEventListener("change", e => {
+  const v = e.target.value.trim().toLowerCase(); if (!v) return;
+  const t = THEMES.find(t => t.name.toLowerCase() === v) || THEMES.find(t => t.name.toLowerCase().includes(v));
+  const bk = Object.entries(BOOKS).find(([k, b]) => b.t.toLowerCase() === v) || Object.entries(BOOKS).find(([k, b]) => b.t.toLowerCase().includes(v) || b.a.toLowerCase().includes(v));
+  const exactBook = bk && bk[1].t.toLowerCase() === v;
+  if (exactBook || (!t && bk)) select("b:" + bk[0]); else if (t) select("t:" + t.id);
+  e.target.value = "";
+});
+
+function fromHash(){
+  const h = location.hash.slice(1);
+  let m;
+  if ((m = h.match(/^theme-([a-z]+)$/)) && themeById[m[1]]) return select("t:" + m[1], true);
+  if ((m = h.match(/^book-([a-z]+)$/)) && BOOKS[m[1]]) return select("b:" + m[1], true);
+  select("t:complexity", true);
+}
+window.addEventListener("hashchange", fromHash);
+fromHash();
+</script>
